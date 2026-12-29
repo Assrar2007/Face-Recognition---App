@@ -1,0 +1,9 @@
+.git
+.venv
+**/__pycache__
+web/node_modules
+web/dist
+web/public/vendor
+web/public/model
+models/*.onnx
+models/*.json

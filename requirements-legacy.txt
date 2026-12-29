@@ -1,0 +1,4 @@
+# Only for the original desktop demo, main.py (OpenCV window + TensorFlow).
+tensorflow>=2.16
+opencv-python>=4.10,<5
+numpy>=1.26

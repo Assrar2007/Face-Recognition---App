@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Model-estimated facial expression categories, computed on your device. Not a measure of how anyone feels." />
+    <meta name="color-scheme" content="dark light" />
+    <title>Expression Lens</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="appbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="3" y="3" width="26" height="26" rx="8" fill="none" stroke="currentColor" stroke-width="2.2" />
+          <path d="M3 11V8a5 5 0 0 1 5-5h3M21 3h3a5 5 0 0 1 5 5v3M29 21v3a5 5 0 0 1-5 5h-3M11 29H8a5 5 0 0 1-5-5v-3" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" />
+          <circle cx="12.5" cy="14" r="1.6" fill="currentColor" />
+          <circle cx="19.5" cy="14" r="1.6" fill="currentColor" />
+          <path d="M11.5 19.5c2.6 2 6.4 2 9 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <div>
+          <p class="brand-name">Expression Lens</p>
+          <p class="brand-tag">Model-estimated facial expressions, computed on your device</p>
+        </div>
+      </div>
+      <nav class="appnav" aria-label="Information">
+        <button type="button" class="link-btn" data-open="dlg-how">How it works</button>
+        <button type="button" class="link-btn" data-open="dlg-privacy">Privacy</button>
+        <button type="button" class="link-btn" data-open="dlg-model">Model &amp; limits</button>
+      </nav>
+      <p class="status-pill" id="status" role="status" data-tone="busy">
+        <span class="status-dot" aria-hidden="true"></span><span id="status-text">Loading…</span>
+      </p>
+    </header>
+
+    <main id="main" class="layout">
+      <section class="stage-col" aria-labelledby="stage-heading">
+        <h1 id="stage-heading" class="sr-only">Expression estimate viewer</h1>
+
+        <div class="source-switch" role="radiogroup" aria-label="Input source">
+          <label class="seg"><input type="radio" name="source" value="camera" checked /><span>Camera</span></label>
+          <label class="seg"><input type="radio" name="source" value="file" /><span>Photo or video file</span></label>
+        </div>
+
+        <div class="stage" id="stage" data-state="intro">
+          <video id="video" playsinline muted aria-label="Camera or video preview"></video>
+          <canvas id="still" class="still" hidden aria-label="Selected photo"></canvas>
+          <canvas id="overlay" class="overlay" aria-hidden="true"></canvas>
+
+          <div class="stage-card" id="card-intro">
+            <h2>Before you start</h2>
+            <ul class="checklist">
+              <li><strong>Stays on this device.</strong> Frames are analysed in this browser tab and are never uploaded, saved or logged.</li>
+              <li><strong>An estimate, not a feeling.</strong> The model labels facial <em>expressions</em>. A face does not reliably show what someone feels.</li>
+              <li><strong>Not for decisions about people.</strong> Don’t use it to identify anyone, or for hiring, school, policing, health or similar judgements.</li>
+            </ul>
+            <div class="card-actions">
+              <button type="button" class="btn primary" id="intro-start" disabled>Start camera</button>
+              <button type="button" class="btn ghost" id="intro-file">Analyse a file instead</button>
+            </div>
+            <p class="fine">Your browser will ask for camera permission. You can stop at any time.</p>
+          </div>
+
+          <div class="stage-card" id="card-file" hidden>
+            <h2>Analyse a photo or video</h2>
+            <p>Choose or drop a file. It is opened in this tab only and never uploaded.</p>
+            <div class="card-actions">
+              <label class="btn primary file-btn">
+                Choose file
+                <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,image/bmp,video/mp4,video/webm,video/quicktime,video/ogg" />
+              </label>
+            </div>
+            <p class="fine">JPEG, PNG, WebP or BMP up to 20&nbsp;MB · MP4, WebM or MOV up to 500&nbsp;MB.</p>
+          </div>
+
+          <div class="stage-card" id="card-loading" hidden>
+            <div class="spinner" aria-hidden="true"></div>
+            <h2 id="loading-title">Preparing…</h2>
+            <p id="loading-detail" class="muted"></p>
+          </div>
+
+          <div class="stage-card tone-error" id="card-error" hidden role="alert">
+            <h2 id="error-title">Something went wrong</h2>
+            <p id="error-detail"></p>
+            <p id="error-hint" class="hint" hidden></p>
+            <div class="card-actions">
+              <button type="button" class="btn primary" id="error-retry">Try again</button>
+              <button type="button" class="btn ghost" id="error-file">Analyse a file instead</button>
+            </div>
+          </div>
+
+          <p class="stage-hint" id="stage-hint" hidden></p>
+        </div>
+
+        <div class="controls" id="controls">
+          <div class="control-group" id="camera-controls">
+            <button type="button" class="btn primary" id="btn-start" disabled>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h7A1.5 1.5 0 0 1 13 6.5v7a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 13.5zM13 9l4-2.5v7L13 11z" fill="currentColor" /></svg>
+              <span>Start camera</span>
+            </button>
+            <button type="button" class="btn" id="btn-stop" hidden>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2" fill="currentColor" /></svg>
+              <span>Stop</span>
+            </button>
+            <label class="select-wrap">
+              <span class="sr-only">Camera</span>
+              <select id="camera-select" disabled>
+                <option value="">Default camera</option>
+              </select>
+            </label>
+            <label class="toggle">
+              <input type="checkbox" id="mirror" checked />
+              <span>Mirror</span>
+            </label>
+          </div>
+          <div class="control-group" id="file-controls" hidden>
+            <label class="btn file-btn">
+              Choose another file
+              <input type="file" id="file-input-2" accept="image/jpeg,image/png,image/webp,image/bmp,video/mp4,video/webm,video/quicktime,video/ogg" />
+            </label>
+            <button type="button" class="btn" id="btn-close-file" hidden>Close file</button>
+            <span class="file-name muted" id="file-name"></span>
+          </div>
+          <p class="camera-status muted" id="camera-status" aria-live="polite"></p>
+        </div>
+
+        <details class="settings" id="settings">
+          <summary>Analysis settings</summary>
+          <div class="settings-grid">
+            <fieldset>
+              <legend>Smoothing</legend>
+              <div class="seg-row" role="radiogroup" aria-describedby="smoothing-help">
+                <label class="seg"><input type="radio" name="smoothing" value="off" /><span>Off</span></label>
+                <label class="seg"><input type="radio" name="smoothing" value="responsive" /><span>Responsive</span></label>
+                <label class="seg"><input type="radio" name="smoothing" value="balanced" checked /><span>Balanced</span></label>
+                <label class="seg"><input type="radio" name="smoothing" value="steady" /><span>Steady</span></label>
+              </div>
+              <p class="help" id="smoothing-help"></p>
+            </fieldset>
+            <fieldset>
+              <legend>Analysis rate</legend>
+              <div class="seg-row" role="radiogroup" aria-describedby="rate-help">
+                <label class="seg"><input type="radio" name="rate" value="5" /><span>5/s</span></label>
+                <label class="seg"><input type="radio" name="rate" value="10" checked /><span>10/s</span></label>
+                <label class="seg"><input type="radio" name="rate" value="15" /><span>15/s</span></label>
+              </div>
+              <p class="help" id="rate-help">Upper limit. Slower devices analyse less often instead of queueing frames.</p>
+            </fieldset>
+            <fieldset>
+              <legend>Face crop</legend>
+              <label class="range">
+                <span>Crop size: <output id="crop-out">1.00×</output></span>
+                <input type="range" id="crop" min="0.85" max="1.4" step="0.05" value="1" aria-describedby="crop-help" />
+              </label>
+              <p class="help" id="crop-help">1.00× approximates the face framing of the original OpenCV pipeline the model was used with.</p>
+              <label class="toggle"><input type="checkbox" id="show-crop" /><span>Show the area the model reads</span></label>
+            </fieldset>
+            <fieldset>
+              <legend>Accessibility</legend>
+              <label class="toggle"><input type="checkbox" id="announce" checked /><span>Announce estimate changes to screen readers</span></label>
+            </fieldset>
+          </div>
+        </details>
+      </section>
+
+      <aside class="panel" aria-labelledby="panel-heading">
+        <div class="panel-head">
+          <h2 id="panel-heading">Estimates</h2>
+          <p class="panel-sub">Expression category the model finds most likely, with its scores for all seven. Scores are uncalibrated and are not probabilities.</p>
+        </div>
+        <div class="faces" id="faces"></div>
+        <div class="panel-empty" id="panel-empty">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="6" width="36" height="36" rx="11" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 5" /></svg>
+          <p id="panel-empty-text">Start the camera or open a file to see estimates.</p>
+        </div>
+        <dl class="diagnostics" id="diagnostics">
+          <div><dt>Runs</dt><dd>In this tab</dd></div>
+          <div><dt>Analyses/s</dt><dd id="diag-rate">–</dd></div>
+          <div><dt>Latency</dt><dd id="diag-latency">–</dd></div>
+          <div><dt>Faces</dt><dd id="diag-faces">–</dd></div>
+        </dl>
+      </aside>
+    </main>
+
+    <footer class="sitefoot">
+      <p>Expression Lens shows a machine-learning model’s guess about facial expressions. It does not recognise who anyone is and it is not a lie detector, mood meter or diagnostic tool.</p>
+    </footer>
+
+    <div class="sr-only" aria-live="polite" id="announcer"></div>
+
+    <dialog id="dlg-how" aria-labelledby="dlg-how-title">
+      <form method="dialog" class="dlg">
+        <header><h2 id="dlg-how-title">How it works</h2><button class="icon-btn" value="close" aria-label="Close">✕</button></header>
+        <ol class="steps">
+          <li><strong>Find faces.</strong> MediaPipe’s BlazeFace detector finds faces in each analysed frame.</li>
+          <li><strong>Prepare each face.</strong> A square around the face is converted to grayscale and shrunk to 48×48 pixels, the format the model was built for.</li>
+          <li><strong>Score seven categories.</strong> A small convolutional network (about 356,000 parameters) outputs one score for each of Angry, Disgust, Fear, Happy, Sad, Surprise and Neutral. The scores add up to 100.</li>
+          <li><strong>Smooth over time.</strong> Each face’s scores are averaged over the last fraction of a second so the label doesn’t flicker. You can change this under <em>Analysis settings</em>.</li>
+          <li><strong>Flag uncertainty.</strong> A result is marked <em>low certainty</em> when the top score is under <span data-fill="min-top">45</span> or within <span data-fill="min-margin">15</span> points of the runner-up. These cut-offs are rules of thumb. They have not been validated.</li>
+        </ol>
+        <p class="muted">Face numbers (Face 1, Face 2…) only follow a face while it stays in view. They are not identities and are not remembered.</p>
+      </form>
+    </dialog>
+
+    <dialog id="dlg-privacy" aria-labelledby="dlg-privacy-title">
+      <form method="dialog" class="dlg">
+        <header><h2 id="dlg-privacy-title">Privacy</h2><button class="icon-btn" value="close" aria-label="Close">✕</button></header>
+        <ul class="checklist">
+          <li><strong>Processing is local.</strong> Face detection and expression scoring run in this browser tab with WebAssembly. Camera frames and files are never sent to the server or anywhere else.</li>
+          <li><strong>Nothing is stored.</strong> Frames are held in memory only while being analysed. No images, scores or face data are saved, logged or put in cookies.</li>
+          <li><strong>Locked to this site.</strong> The page’s security policy blocks network requests to any other host, so the page cannot send data elsewhere. One example: the face-detection library (MediaPipe) tries to send anonymous usage statistics, such as how often detection ran and how long it took, to Google once a minute. The policy blocks this, and you may see it reported as an error in the browser console.</li>
+          <li><strong>What the server sees.</strong> It serves the page and the model files and logs nothing sensitive. It never receives frames.</li>
+          <li><strong>Stopping.</strong> <em>Stop</em> releases the camera (its light should turn off). Closing a file clears it from memory.</li>
+        </ul>
+        <p class="muted">Only point the camera at people who know about it and agree to it.</p>
+      </form>
+    </dialog>
+
+    <dialog id="dlg-model" aria-labelledby="dlg-model-title">
+      <form method="dialog" class="dlg">
+        <header><h2 id="dlg-model-title">Model &amp; limitations</h2><button class="icon-btn" value="close" aria-label="Close">✕</button></header>
+        <div class="callout warn">
+          <strong>Unverified model.</strong> The repository does not document where this model came from, what data trained it, what licence applies, or how accurate it is. No accuracy figures are claimed.
+        </div>
+        <dl class="facts" id="model-facts">
+          <div><dt>Source</dt><dd data-fact="source">–</dd></div>
+          <div><dt>Training data</dt><dd data-fact="training_data">–</dd></div>
+          <div><dt>Licence</dt><dd data-fact="license">–</dd></div>
+          <div><dt>Evaluation</dt><dd data-fact="evaluation">–</dd></div>
+          <div><dt>Calibration</dt><dd data-fact="calibrated">–</dd></div>
+          <div><dt>Input</dt><dd data-fact="input">–</dd></div>
+          <div><dt>Size</dt><dd data-fact="parameters">–</dd></div>
+          <div><dt>Categories</dt><dd data-fact="labels">–</dd></div>
+        </dl>
+        <h3>Known limitations</h3>
+        <ul class="bullets">
+          <li>Seven fixed categories can’t describe mixed, subtle or culturally specific expressions, or a neutral face that just looks tired.</li>
+          <li>Expressions are not emotions. People smile when uncomfortable and look neutral when upset.</li>
+          <li>Small 48×48 grayscale models like this one are usually trained on internet photo sets that are mostly posed and unevenly balanced across ages, skin tones and cultures. Expect results to vary between groups and conditions. That variation has not been measured.</li>
+          <li>Lighting, head angle, glasses, masks, beards, motion blur and low resolution all change the output.</li>
+          <li>Scores are not calibrated: a score of 80 does not mean the model is right 80% of the time.</li>
+        </ul>
+      </form>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

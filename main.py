@@ -1,3 +1,8 @@
+"""Original desktop demo (OpenCV window + TensorFlow). Kept for reference.
+
+The web app (see README) replaces this. Install requirements-legacy.txt to run it.
+"""
+
 import os
 import sys
 import traceback
@@ -7,6 +12,7 @@ import tensorflow as tf
 
 # --- 1) Locate model file (tries a few common spots) ---
 candidates = [
+    "models/emotion_model.h5",
     "Data/emotion_model.h5",
     "emotion_model.h5",
     "./emotion_model.h5",
@@ -23,7 +29,7 @@ if model_path is None:
     print("ERROR: could not find emotion_model.h5. Tried paths:")
     for p in candidates:
         print("  -", os.path.abspath(p))
-    print("\nPlace your saved model (emotion_model.h5) in the project root or Data/ folder.")
+    print("\nPlace your saved model (emotion_model.h5) in the models/ folder.")
     sys.exit(1)
 
 print("Loading model from:", model_path)
