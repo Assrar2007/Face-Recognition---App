@@ -178,7 +178,8 @@ Build-time variables for `web/`: `EXPRESSION_BASE` (URL base path, e.g. `/expres
 
 - **Python server (recommended):** `python -m emotion_app.server` behind any HTTPS reverse proxy (Caddy, nginx, a platform load balancer). It serves the UI with security headers and validates the model at startup. Camera access requires HTTPS on any host other than localhost.
 - **Docker:** `docker build -t expression-lens .` then `docker run -p 8000:8000 expression-lens`. The image converts the model at build time and runs as a non-root user. *(The Dockerfile was written but not built in this environment, because Docker wasn't available.)*
-- **Static hosting** (GitHub Pages, Netlify, S3…): run `npm run build:static` in `web/`, which also copies the ONNX model and contract into `dist/model/`, then upload `web/dist/`. Set `EXPRESSION_BASE` if it's served under a sub-path. The CSP still applies through the embedded meta tag, but `/api/*` won't exist; the UI doesn't need it.
+- **GitHub Pages (automated):** `.github/workflows/pages.yml` runs both test suites, converts the model, builds the static site and publishes it on every push to `main`. One-time setup: *Settings → Pages → Source: GitHub Actions*. The site is then at `https://<owner>.github.io/<repo>/`.
+- **Other static hosting** (Netlify, Cloudflare Pages, S3…): run `npm run build:static` in `web/`, which also copies the ONNX model and contract into `dist/model/`, then upload `web/dist/`. Set `EXPRESSION_BASE` if it's served under a sub-path. The CSP still applies through the embedded meta tag, but `/api/*` won't exist; the UI doesn't need it.
 
 ## Development and tests
 
