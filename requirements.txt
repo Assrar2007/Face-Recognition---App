@@ -1,0 +1,9 @@
+# Runtime: server, model conversion and evaluation. TensorFlow is NOT needed.
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30
+numpy>=1.26
+onnx>=1.17
+onnxruntime>=1.20
+h5py>=3.11
+# OpenCV 5 removed the Haar cascade used by `evaluate --detect` and the legacy main.py.
+opencv-python-headless>=4.10,<5

@@ -1,0 +1,20 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Generated from models/emotion_model.h5 by `python -m emotion_app.convert`
+models/emotion_model.onnx
+models/emotion_model.json
+*.tmp
+
+# Web
+web/node_modules/
+web/dist/
+web/public/vendor/
+web/public/model/
+
+# Local config and reports
+.env
+*.report.json
